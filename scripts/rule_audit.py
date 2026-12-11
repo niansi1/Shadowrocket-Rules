@@ -11,7 +11,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 WEBRTC = "🛡️ WebRTC 防泄露"
 DOMESTIC = "🔒 国内服务"
-AI = "🤖 AI 服务"
+GOOGLE = "🔍 谷歌服务"
 # Keys supported by this configuration's validator. Review new app options here.
 GENERAL_KEYS = set("""
 update-url bypass-system skip-proxy tun-excluded-routes dns-server fallback-dns-server
@@ -69,7 +69,7 @@ def upstream_google_sections(text):
 
 def check_upstream_google(rules, text):
     block, ordinary = upstream_google_sections(text)
-    names = {r.value for r in rules if r.kind in {"DOMAIN", "DOMAIN-SUFFIX"} and r.policy == AI}
+    names = {r.value for r in rules if r.kind in {"DOMAIN", "DOMAIN-SUFFIX"} and r.policy == GOOGLE}
     for line in block.splitlines():
         if line and not line.startswith("#"):
             kind, name = line.split(",", 1)
@@ -80,7 +80,7 @@ def check_upstream_google(rules, text):
 
 
 def check_google(rules, google_list, ai_list, reference=None):
-    explicit = {(r.kind, r.value) for r in rules if r.policy == AI and r.kind.startswith("DOMAIN")}
+    explicit = {(r.kind, r.value) for r in rules if r.policy == GOOGLE and r.kind.startswith("DOMAIN")}
     google_ai_names = {name for _, name in explicit}
     check("# > Google AI" not in google_list, "The legacy Google AI block returned to Google.list")
     for line in google_list.splitlines():

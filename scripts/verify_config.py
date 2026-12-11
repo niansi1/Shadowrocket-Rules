@@ -32,7 +32,7 @@ OWN_URL = "https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/main/"
 UPSTREAM = "099ff98126040059a8ea830248a76751eeaafe0c"
 SOURCE_URLS = ("https://raw.githubusercontent.com/LingJingMaster/Shadowrocket-Rules/refs/heads/main/",
                "https://raw.githubusercontent.com/LingJingMaster/Shadowrocket-Rules/main/")
-AI, GOOGLE, YOUTUBE = "🤖 AI 服务", "🔍 谷歌服务", "📹 油管视频"
+AI, GOOGLE = "🤖 AI 服务", "🔍 谷歌服务"
 DOMESTIC, MAIL, DNS_BLOCK = "🔒 国内服务", "📧 邮件服务", "🧱 DNS 防泄露"
 BUILTINS = {"DIRECT", "PROXY", "REJECT"}
 DOMAIN_TYPES = {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-WILDCARD"}
@@ -273,7 +273,7 @@ def match(domain, rules):
 
 # Representative browser, mobile, streaming, developer and shared-service cases.
 # These are deliberate expectations, not generated from the configuration itself.
-AI_CASES = """
+GOOGLE_CASES = """
 gemini.google.com gemini.google gemini.gstatic.com robinfrontend-pa.googleapis.com
 geminiweb-pa.clients6.google.com
 geller-pa.googleapis.com aistudio.google.com webchannel-alkalimakersuite-pa.clients6.google.com
@@ -287,27 +287,27 @@ asia-northeast1-aiplatform.googleapis.com
 cloudcode-pa.sandbox.googleapis.com daily-cloudcode-pa.sandbox.googleapis.com
 firebasevertexai.googleapis.com appsgenaiserver-pa.clients.google.com
 appsgenaiserver-pa.clients6.google.com appsgenaiserver-pa.googleapis.com gemma.ai
-api.openai.azure.com my-resource.openai.azure.com copilot-proxy.githubusercontent.com
-api.groq.com mistral.ai huggingface.co character.ai poe.com you.com api.together.xyz
-hf.co us.aws.cdn.hf.co cdn-lfs.hf.co cas-bridge.xethub.hf.co cas-server.xethub.hf.co transfer.xethub.hf.co
-api2.cursor.sh cursor.com codeium.com windsurf.com replicate.com stability.ai
-runwayml.com midjourney.com suno.com grok.com x.ai chatgpt.com claude.ai
-guzzoni.apple.com gspe1-ssl.ls.apple.com
-""".split()
-GOOGLE_CASES = """
 www.google.com www.google.com.hk accounts.google.com mail.google.com gmail.com
 drive.google.com docs.google.com maps.google.com photos.google.com
 www.gstatic.com fonts.googleapis.com storage.googleapis.com oauth2.googleapis.com
-www.googleapis.com apis.google.com lh3.googleusercontent.com
+www.googleapis.com apis.google.com lh3.googleusercontent.com voice.google.com voice.telephony.goog
+translate.googleapis.com translate-pa.googleapis.com imap.gmail.com smtp.gmail.com pop.gmail.com
+www.youtube.com youtu.be music.youtube.com i.ytimg.com rr1---sn.example.googlevideo.com youtubei.googleapis.com
 """.split()
-TRANSLATE_CASES = ["translate.googleapis.com", "translate-pa.googleapis.com"]
+AI_CASES = """
+api.openai.azure.com my-resource.openai.azure.com copilot-proxy.githubusercontent.com
+api.groq.com mistral.ai character.ai poe.com you.com api.together.xyz
+api2.cursor.sh cursor.com codeium.com windsurf.com replicate.com stability.ai
+runwayml.com midjourney.com suno.com grok.com x.ai chatgpt.com api.openai.com claude.ai api.anthropic.com
+guzzoni.apple.com gspe1-ssl.ls.apple.com
+""".split()
 DOMESTIC_CASES = """
 www.baidu.com www.bilibili.com doubao.com www.jd.com deepseek.com deepseeksvc.com
 dns.weixin.qq.com dns.weixin.qq.com.cn weixin.com
 multimedia.nt.qq.com.cn img.qpic.cn qlogo.cn xet.tech dm.wo.com.cn
 """.split()
 MAIL_CASES = """
-imap.gmail.com smtp.gmail.com pop.gmail.com outlook.office365.com p14-imap.mail.me.com
+outlook.office365.com p14-imap.mail.me.com imap.mail.yahoo.com
 """.split()
 NEGATIVE_CASES = """
 hf.co.example.org nothf.co
@@ -322,8 +322,7 @@ http-intake.logs.us5.datadoghq.com client-api.arkoselabs.com
 """.split()
 
 
-PRESERVED_CASES = [(domain, GOOGLE) for domain in GOOGLE_CASES + ["voice.google.com", "voice.telephony.goog"]]
-PRESERVED_CASES += [(domain, YOUTUBE) for domain in TRANSLATE_CASES]
+PRESERVED_CASES = [(domain, GOOGLE) for domain in GOOGLE_CASES]
 PRESERVED_CASES += [(domain, DOMESTIC) for domain in DOMESTIC_CASES]
 PRESERVED_CASES += [(domain, MAIL) for domain in MAIL_CASES]
 PRESERVED_CASES += [(domain, DNS_BLOCK) for domain in ["dns.jd.com", "httpdns.alicdn.com"]]
@@ -335,10 +334,10 @@ PRESERVED_CASES += [("www.bing.com", "Ⓜ️ 微软服务"), ("portal.azure.com"
 PRESERVED_CASES += [("localhost.weixin.qq.com", "DIRECT"), ("www.apple.com", "🍏 苹果服务"),
                     ("www.hsbc.com.hk", "🏦 汇丰香港"), ("www.bochk.com", "🏦 香港银行"),
                     ("www.futuhk.com", "📈 券商服务")]
-# Preserve existing YouTube/Google overlap rather than silently changing exits.
-PRESERVED_CASES += [("www.youtube.com", YOUTUBE), ("rr1---sn.example.googlevideo.com", GOOGLE), ("youtubei.googleapis.com", GOOGLE)]
 PRESERVED_CASES += [(host, "🌍 非中国") for host in
-                    ("api.binance.com", "www.okx.com", "www.bybit.com", "www.coinbase.com")]
+                    ("api.binance.com", "www.okx.com", "www.bybit.com", "www.coinbase.com",
+                     "huggingface.co", "hf.co", "us.aws.cdn.hf.co", "cdn-lfs.hf.co",
+                     "cas-bridge.xethub.hf.co", "cas-server.xethub.hf.co", "transfer.xethub.hf.co")]
 
 
 def check_routes(rules):
@@ -374,13 +373,17 @@ def check_baseline(ref, sections, groups, rules):
             return normalized(subprocess.check_output(["git", "show", f"{revision}:{name}"], cwd=ROOT))
         return download(f"https://raw.githubusercontent.com/LingJingMaster/Shadowrocket-Rules/{revision}/{name}")
 
-    unchanged_lists = ("Apple.list", "ApplePush.list", "Mail.list", "HK_Banks_Direct.list",
+    unchanged_lists = ("Apple.list", "ApplePush.list", "HK_Banks_Direct.list",
                        "HK_Broker.list", "HSBC_HK.list")
-    names = (CONFIG, "Google.list", *unchanged_lists)
+    names = (CONFIG, "Google.list", "Mail.list", *unchanged_lists)
     with ThreadPoolExecutor(max_workers=6) as pool:
         upstream = dict(zip(names, pool.map(original, names)))
     for name in unchanged_lists:
         require(normalized((ROOT / name).read_bytes()) == upstream[name], f"Upstream list changed: {name}")
+    gmail_rules = {f"DOMAIN,{protocol}.gmail.com" for protocol in ("imap", "pop", "smtp")}
+    upstream_mail = [line for _, line in lines(upstream["Mail.list"]) if line not in gmail_rules]
+    local_mail = [line for _, line in lines((ROOT / "Mail.list").read_text(encoding="utf-8-sig"))]
+    require(local_mail == upstream_mail, "Only Gmail transports should leave the upstream mail policy")
     ordinary = rule_audit.check_upstream_google(rules, upstream["Google.list"])
     # Upstream also lists DeepMind in its ordinary Google section. It is owned by our inline AI rules.
     expected_google = [line for _, line in lines(ordinary) if line != "DOMAIN-SUFFIX,deepmind.com"]
@@ -393,21 +396,24 @@ def check_baseline(ref, sections, groups, rules):
         if section == "General":
             del old["update-url"], new["update-url"]
         require(new == old, f"[{section}] differs from baseline beyond the declared changes")
-    require(groups.keys() == old_groups.keys() | {"🇺🇸 美国手选"}, "Unexpected change in available groups")
-    for name in old_groups.keys() - {AI, "🇺🇸 美国节点", "🌐 其他节点"}:
+    old_youtube = "📹 油管视频"
+    require(groups.keys() == (old_groups.keys() - {old_youtube}) | {"🇺🇸 美国手选"}, "Unexpected change in available groups")
+    for name in old_groups.keys() - {AI, old_youtube, "🇺🇸 美国节点", "🌐 其他节点"}:
         require(groups[name] == old_groups[name], f"{name}: group changed from upstream baseline")
 
     def comparable(rule):
         value = rule.value.rsplit("/", 1)[-1] if rule.value.startswith((*SOURCE_URLS, RAW)) else rule.value
-        return rule.kind, value, rule.policy
+        return rule.kind, value, GOOGLE if rule.policy == old_youtube else rule.policy
 
     module_lines = set((ROOT / "modules/WebRTC.sgmodule").read_text(encoding="utf-8").splitlines())
+    old_translate = {("DOMAIN", f"{host}.googleapis.com", old_youtube) for host in ("translate", "translate-pa")}
     expected = [comparable(r) for r in old_rules
                 if f"{r.kind},{r.value},{r.policy}" not in module_lines
+                and (r.kind, r.value, r.policy) not in old_translate
                 and (r.kind, r.value, r.policy) != ("DOMAIN", "dm.wo.com.cn", "REJECT")]
-    current = [comparable(r) for r in rules if not (r.policy == AI and r.kind in DOMAIN_TYPES)]
-    require(current == expected, "Rule order outside the Google AI and opt-in exceptions changed")
-    print(f"Baseline {revision[:10]}: six upstream lists, general settings, groups and rule order verified.")
+    current = [comparable(r) for r in rules if not (r.policy == GOOGLE and r.kind in DOMAIN_TYPES)]
+    require(current == expected, "Rule order outside the Google and opt-in exceptions changed")
+    print(f"Baseline {revision[:10]}: five upstream lists, non-Gmail mail rules, settings and rule order verified.")
 
 
 def check_public_drift(rules, live, public_commit, conflicts):

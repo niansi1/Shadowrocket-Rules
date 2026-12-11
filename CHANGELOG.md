@@ -1,5 +1,10 @@
 # 版本记录
 
+## v2026.12.11.2
+
+- Gemini、AI Studio、NotebookLM 和其他 Google AI 接口与搜索、Gmail、翻译和 YouTube 统一由「🔍 谷歌服务」选择出口，默认日本。Gmail 的 IMAP、POP3、SMTP 也走该组。
+- Hugging Face 主站以及 `hf.co` 的 CDN、Xet 模型下载使用「🌍 非中国」，默认 PROXY。Claude、OpenAI 等在线 AI 服务使用「🤖 AI 服务」，默认美国手选。
+
 ## v2026.12.11.1
 
 - Hugging Face 的 `hf.co` 及子域走 AI 服务。访问主站后跳转到 CDN 或 Xet 下载模型时，使用同一策略组。

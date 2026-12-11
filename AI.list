@@ -63,8 +63,6 @@ DOMAIN,pplx-res.cloudinary.com
 DOMAIN-SUFFIX,openai.azure.com
 DOMAIN,api.groq.com
 DOMAIN-SUFFIX,mistral.ai
-DOMAIN-SUFFIX,huggingface.co
-DOMAIN-SUFFIX,hf.co
 DOMAIN-SUFFIX,character.ai
 DOMAIN-SUFFIX,poe.com
 DOMAIN-SUFFIX,you.com
