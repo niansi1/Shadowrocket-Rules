@@ -3,6 +3,7 @@
 from collections import Counter
 from fnmatch import fnmatchcase
 import ipaddress
+import json
 from pathlib import Path
 import re
 
@@ -32,14 +33,14 @@ def check_settings(sections, groups):
     auto = groups["🇺🇸 美国节点"][2]["policy-regex-filter"]
     other = groups["🌐 其他节点"][2]["policy-regex-filter"]
     check(usa == auto, "The manual and automatic US groups must use the same filter")
-    positive = ["🇺🇸 01", "US 01", "us2", "USA-03", "United States 2", "America 01",
-                "美国", "美國", "美西 01", "美东 IPLC", "美東 02", "沪美", "洛杉矶 01", "西雅图"]
-    negative = ["AUS 01", "RUS 01", "BUSAN 韩国", "South America Brazil",
-                "南美 智利", "北美 加拿大", "欧美 德国", "南美西岸"]
-    for label in positive + negative:
-        expected = label in positive
-        check(bool(re.search(usa, label)) == expected and bool(re.search(other, label)) != expected,
-              f"US/other filters misclassified {label}")
+    # Only the Other group uses the negative lookahead from the upstream configuration.
+    check("(?" not in usa and "(?" not in other.replace("(?!", ""),
+          "Region filters must use plain groups, except for the Other group's negative lookahead")
+    cases = json.loads((ROOT / "scripts/us_node_cases.json").read_text(encoding="utf-8"))
+    for category, expected in (("include", True), ("exclude", False)):
+        for label in cases[category]:
+            check(bool(re.search(usa, label)) == expected and bool(re.search(other, label)) != expected,
+                  f"US/other filters misclassified {label}")
 
     rewrite_hosts = {"g.cn", "www.g.cn", "google.cn", "www.google.cn"}
     hosts = {h.strip().lower() for h in sections["MITM"]["hostname"].split(",")}

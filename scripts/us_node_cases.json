@@ -1,0 +1,11 @@
+{
+  "include": [
+    "🇺🇸 01", "US 01", "us2", "USA-03", "United States 2", "America 01",
+    "美国", "美國", "美西 01", "美东 IPLC", "美東 02", "沪美", "洛杉矶 01", "西雅图",
+    "线路【uSa】03", "中转-US01", "VIP / UNITED-STATES 1", "  america-02", "中转-美西"
+  ],
+  "exclude": [
+    "AUS 01", "RUS 01", "BUSAN 韩国", "South America Brazil", "南美 智利",
+    "北美 加拿大", "欧美 德国", "南美西岸", "USSR 01", "cUsToM", "北美東岸"
+  ]
+}

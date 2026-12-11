@@ -18,6 +18,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from urllib.request import Request, urlopen
 from urllib.parse import unquote
 
@@ -187,15 +188,23 @@ def local_list(url):
     return ROOT / match[1]
 
 
-def download(url):
+def download(url, *, expected=None):
     request = Request(url, headers={"User-Agent": "Shadowrocket-Rules-static-check/2.0"})
-    for attempt in range(3):
+    for attempt, delay in enumerate((0, 10, 20)):
+        if delay and expected is not None:
+            print(f"Rechecking {url} in {delay}s", flush=True)
+            time.sleep(delay)
+            request.add_header("Cache-Control", "no-cache")
         try:
             with urlopen(request, timeout=40) as response:
-                return normalized(response.read())
+                content = normalized(response.read())
         except (OSError, HTTPException) as error:
             if attempt == 2:
                 raise OSError(f"Download failed for {url}: {error}") from error
+            continue
+        if expected is None or content == expected:
+            return content
+    raise ValueError(f"Published content still differs from the local file after 3 checks: {url}")
 
 
 def load_lists(rules, refresh, cache, published):
@@ -207,7 +216,7 @@ def load_lists(rules, refresh, cache, published):
             content = normalized(local.read_bytes())
             require(any(lines(content)), f"Empty repository list: {local}")
             if published:
-                require(download(url) == content, f"Published list differs from local file: {url}")
+                download(url, expected=content)
             return url, content, local, "published" if published else "local"
         path = cache / (hashlib.sha256(url.encode()).hexdigest() + ".list")
         cached = path.exists() and not refresh
@@ -280,6 +289,7 @@ firebasevertexai.googleapis.com appsgenaiserver-pa.clients.google.com
 appsgenaiserver-pa.clients6.google.com appsgenaiserver-pa.googleapis.com gemma.ai
 api.openai.azure.com my-resource.openai.azure.com copilot-proxy.githubusercontent.com
 api.groq.com mistral.ai huggingface.co character.ai poe.com you.com api.together.xyz
+hf.co us.aws.cdn.hf.co cdn-lfs.hf.co cas-bridge.xethub.hf.co cas-server.xethub.hf.co transfer.xethub.hf.co
 api2.cursor.sh cursor.com codeium.com windsurf.com replicate.com stability.ai
 runwayml.com midjourney.com suno.com grok.com x.ai chatgpt.com claude.ai
 guzzoni.apple.com gspe1-ssl.ls.apple.com
@@ -300,6 +310,7 @@ MAIL_CASES = """
 imap.gmail.com smtp.gmail.com pop.gmail.com outlook.office365.com p14-imap.mail.me.com
 """.split()
 NEGATIVE_CASES = """
+hf.co.example.org nothf.co
 notebooklm.google.example.com labs.google.example.org example-labs.google.com
 notgemini.google.com gemini.gstatic.com.example.org notebooklm-pa.googleapis.com.example.org
 aiplatform.googleapis.com.example.org us-central1-aiplatform.googleapis.com.example.org
@@ -459,8 +470,7 @@ def main():
         files = [(OWN_URL, CONFIG), (OWN_URL, ALIAS), (version_url, "modules/WebRTC.sgmodule")]
         files += [(version_url, f"releases/{p.name}") for p in sorted((ROOT / "releases").glob("*.conf"))]
         for base, name in files:
-            require(download(base + name) == normalized((ROOT / name).read_bytes()),
-                    f"Published file differs from local file: {name}")
+            download(base + name, expected=normalized((ROOT / name).read_bytes()))
         print("Public subscriptions, versioned release and optional module verified.")
     reference = None
     if args.google_reference:

@@ -1,5 +1,11 @@
 # 版本记录
 
+## v2026.12.11.1
+
+- Hugging Face 的 `hf.co` 及子域走 AI 服务。访问主站后跳转到 CDN 或 Xet 下载模型时，使用同一策略组。
+- 美国节点筛选采用显式大小写和分隔符，避免客户端对后行断言、内联标志的兼容差异。自动校验使用 Python 和 macOS 的 Apple Foundation 检查节点名称。
+- 发布校验在公开地址暂时返回旧文件时等待并重试。README 补充了 Private Relay 的地区说明，以及 `gemma.ai` 作为 Google Gemma 官方文档站的用途。
+
 ## v2026.12.11
 
 - Google AI 增加 Firebase AI、Code Assist 的两个沙箱、Workspace 侧栏的专用接口以及 Gemma。普通 Google 和 Google Voice 默认走日本。

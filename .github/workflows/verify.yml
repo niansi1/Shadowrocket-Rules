@@ -12,6 +12,16 @@ permissions:
   contents: read
 
 jobs:
+  apple-node-filters:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Match node names using Apple Foundation
+        run: swift scripts/check_apple_filters.swift
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -22,6 +32,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check stale publication responses
+        run: python scripts/test_published.py
       - name: Verify routing and review external rule changes
         run: python scripts/verify_config.py --baseline --refresh --check-drift --google-reference
       - name: Verify the public phone subscriptions
