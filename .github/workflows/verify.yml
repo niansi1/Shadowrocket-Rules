@@ -1,0 +1,29 @@
+name: Verify Shadowrocket subscription
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify routing and review external rule changes
+        run: python scripts/verify_config.py --baseline --refresh --check-drift --google-reference
+      - name: Verify the public phone subscriptions
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: python scripts/verify_config.py --published

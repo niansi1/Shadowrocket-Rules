@@ -14,7 +14,6 @@ from fnmatch import fnmatchcase
 import hashlib
 from http.client import HTTPException
 import ipaddress
-import json
 from pathlib import Path
 import re
 import subprocess
@@ -22,11 +21,14 @@ import sys
 from urllib.request import Request, urlopen
 from urllib.parse import unquote
 
+from build_config import PUBLIC, RAW, VERSION_PATTERN, build, release_versions
+import rule_audit
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = "Shadowrocket.conf"
 ALIAS = "HB-Shadowrocket.conf"
 OWN_URL = "https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/main/"
+UPSTREAM = "099ff98126040059a8ea830248a76751eeaafe0c"
 SOURCE_URLS = ("https://raw.githubusercontent.com/LingJingMaster/Shadowrocket-Rules/refs/heads/main/",
                "https://raw.githubusercontent.com/LingJingMaster/Shadowrocket-Rules/main/")
 AI, GOOGLE, YOUTUBE = "🤖 AI 服务", "🔍 谷歌服务", "📹 油管视频"
@@ -176,23 +178,17 @@ def normalized(content):
     return content.decode("utf-8-sig").replace("\r\n", "\n")
 
 
-def own_url(url):
-    for prefix in SOURCE_URLS:
-        if url.startswith(prefix):
-            return OWN_URL + url[len(prefix):]
-    return url
-
-
 def local_list(url):
-    if not url.startswith(OWN_URL):
+    if not url.startswith(RAW):
         return None
-    path = (ROOT / unquote(url[len(OWN_URL):])).resolve()
-    require(path.is_relative_to(ROOT) and path.suffix == ".list", f"Unsafe repository list URL: {url}")
-    return path
+    match = re.fullmatch(r"(?:main|refs/tags/" + VERSION_PATTERN + r")/([A-Za-z0-9_]+\.list)",
+                         unquote(url[len(RAW):]))
+    require(match, f"Invalid repository list URL: {url}")
+    return ROOT / match[1]
 
 
 def download(url):
-    request = Request(url, headers={"User-Agent": "Shadowrocket-Rules-static-check/1.0"})
+    request = Request(url, headers={"User-Agent": "Shadowrocket-Rules-static-check/2.0"})
     for attempt in range(3):
         try:
             with urlopen(request, timeout=40) as response:
@@ -204,9 +200,6 @@ def download(url):
 
 def load_lists(rules, refresh, cache, published):
     urls = sorted({rule.value for rule in rules if rule.kind in REMOTE_TYPES})
-    index_path = cache / "index.json"
-    previous = json.loads(index_path.read_text(encoding="utf-8-sig")) if index_path.exists() else []
-    previous_paths = {entry["url"]: ROOT / entry["path"].replace("\\", "/") for entry in previous}
 
     def fetch(url):
         local = local_list(url)
@@ -216,7 +209,7 @@ def load_lists(rules, refresh, cache, published):
             if published:
                 require(download(url) == content, f"Published list differs from local file: {url}")
             return url, content, local, "published" if published else "local"
-        path = previous_paths.get(url, cache / (hashlib.sha256(url.encode()).hexdigest() + ".list"))
+        path = cache / (hashlib.sha256(url.encode()).hexdigest() + ".list")
         cached = path.exists() and not refresh
         if cached:
             content = path.read_text(encoding="utf-8-sig")
@@ -230,11 +223,6 @@ def load_lists(rules, refresh, cache, published):
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         results = list(pool.map(fetch, urls))
-    cache.mkdir(parents=True, exist_ok=True)
-    index_path.write_text(json.dumps([
-        {"url": url, "path": str(path), "rules": sum(1 for _ in lines(content))}
-        for url, content, path, mode in results if mode in {"cached", "downloaded"}
-    ], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     counts = Counter(mode for _, _, _, mode in results)
     print("Rule lists: " + ", ".join(f"{count} {mode}" for mode, count in sorted(counts.items())) + ".")
     if counts["cached"]:
@@ -287,6 +275,14 @@ cloudaicompanion.googleapis.com cloudcode-pa.googleapis.com aicode.googleapis.co
 antigravity.google antigravity-pa.googleapis.com deepmind.google
 aiplatform.googleapis.com us-central1-aiplatform.googleapis.com europe-west4-aiplatform.googleapis.com
 asia-northeast1-aiplatform.googleapis.com
+cloudcode-pa.sandbox.googleapis.com daily-cloudcode-pa.sandbox.googleapis.com
+firebasevertexai.googleapis.com appsgenaiserver-pa.clients.google.com
+appsgenaiserver-pa.clients6.google.com appsgenaiserver-pa.googleapis.com gemma.ai
+api.openai.azure.com my-resource.openai.azure.com copilot-proxy.githubusercontent.com
+api.groq.com mistral.ai huggingface.co character.ai poe.com you.com api.together.xyz
+api2.cursor.sh cursor.com codeium.com windsurf.com replicate.com stability.ai
+runwayml.com midjourney.com suno.com grok.com x.ai chatgpt.com claude.ai
+guzzoni.apple.com gspe1-ssl.ls.apple.com
 """.split()
 GOOGLE_CASES = """
 www.google.com www.google.com.hk accounts.google.com mail.google.com gmail.com
@@ -298,6 +294,7 @@ TRANSLATE_CASES = ["translate.googleapis.com", "translate-pa.googleapis.com"]
 DOMESTIC_CASES = """
 www.baidu.com www.bilibili.com doubao.com www.jd.com deepseek.com deepseeksvc.com
 dns.weixin.qq.com dns.weixin.qq.com.cn weixin.com
+multimedia.nt.qq.com.cn img.qpic.cn qlogo.cn xet.tech dm.wo.com.cn
 """.split()
 MAIL_CASES = """
 imap.gmail.com smtp.gmail.com pop.gmail.com outlook.office365.com p14-imap.mail.me.com
@@ -306,6 +303,11 @@ NEGATIVE_CASES = """
 notebooklm.google.example.com labs.google.example.org example-labs.google.com
 notgemini.google.com gemini.gstatic.com.example.org notebooklm-pa.googleapis.com.example.org
 aiplatform.googleapis.com.example.org us-central1-aiplatform.googleapis.com.example.org
+api.statsig.com api-iam.intercom.io livekit.cloud unrelated.livekit.cloud
+unrelated-claude.example help-anthropic.example openaiapi.example.org
+firebasevertexai.googleapis.com.example.org api.groq.com.example.org
+my-resource.openai.azure.com.example.org third-party.datadoghq.com
+http-intake.logs.us5.datadoghq.com client-api.arkoselabs.com
 """.split()
 
 
@@ -314,12 +316,18 @@ PRESERVED_CASES += [(domain, YOUTUBE) for domain in TRANSLATE_CASES]
 PRESERVED_CASES += [(domain, DOMESTIC) for domain in DOMESTIC_CASES]
 PRESERVED_CASES += [(domain, MAIL) for domain in MAIL_CASES]
 PRESERVED_CASES += [(domain, DNS_BLOCK) for domain in ["dns.jd.com", "httpdns.alicdn.com"]]
-PRESERVED_CASES += [(domain, AI) for domain in ["chatgpt.com", "claude.ai", "guzzoni.apple.com", "mask.icloud.com", "apps.mzstatic.com"]]
+PRESERVED_CASES += [(domain, "🍏 苹果服务") for domain in [
+    "apps.mzstatic.com", "is1-ssl.mzstatic.com", "gateway.icloud.com",
+    "ls.apple.com", "other.ls.apple.com", "mask.icloud.com", "mask-h2.icloud.com"]]
+PRESERVED_CASES += [("www.bing.com", "Ⓜ️ 微软服务"), ("portal.azure.com", "Ⓜ️ 微软服务"),
+                    ("agent-stores.s3.us-east-1.amazonaws.com", "DIRECT")]
 PRESERVED_CASES += [("localhost.weixin.qq.com", "DIRECT"), ("www.apple.com", "🍏 苹果服务"),
                     ("www.hsbc.com.hk", "🏦 汇丰香港"), ("www.bochk.com", "🏦 香港银行"),
                     ("www.futuhk.com", "📈 券商服务")]
 # Preserve existing YouTube/Google overlap rather than silently changing exits.
 PRESERVED_CASES += [("www.youtube.com", YOUTUBE), ("rr1---sn.example.googlevideo.com", GOOGLE), ("youtubei.googleapis.com", GOOGLE)]
+PRESERVED_CASES += [(host, "🌍 非中国") for host in
+                    ("api.binance.com", "www.okx.com", "www.bybit.com", "www.coinbase.com")]
 
 
 def check_routes(rules):
@@ -337,72 +345,137 @@ def check_routes(rules):
     print(f"Domain routing: {len(cases) + len(NEGATIVE_CASES)} representative cases passed.")
 
 
+def check_baseline(ref, sections, groups, rules):
+    """Compare maintained behavior with an immutable upstream revision on a fresh clone."""
+    bare_hash = re.fullmatch(r"[0-9a-f]{40}", ref)
+    if bare_hash:
+        revision = ref
+    else:
+        verified = subprocess.run(["git", "rev-parse", "--verify", "--end-of-options",
+                                   ref + "^{commit}"], cwd=ROOT, text=True, capture_output=True)
+        require(verified.returncode == 0, f"Unavailable baseline {ref}. Use --baseline for the pinned revision.")
+        revision = verified.stdout.strip()
+    local = subprocess.run(["git", "cat-file", "-e", revision + "^{commit}"], cwd=ROOT,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+    def original(name):
+        if local:
+            return normalized(subprocess.check_output(["git", "show", f"{revision}:{name}"], cwd=ROOT))
+        return download(f"https://raw.githubusercontent.com/LingJingMaster/Shadowrocket-Rules/{revision}/{name}")
+
+    unchanged_lists = ("Apple.list", "ApplePush.list", "Mail.list", "HK_Banks_Direct.list",
+                       "HK_Broker.list", "HSBC_HK.list")
+    names = (CONFIG, "Google.list", *unchanged_lists)
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        upstream = dict(zip(names, pool.map(original, names)))
+    for name in unchanged_lists:
+        require(normalized((ROOT / name).read_bytes()) == upstream[name], f"Upstream list changed: {name}")
+    ordinary = rule_audit.check_upstream_google(rules, upstream["Google.list"])
+    # Upstream also lists DeepMind in its ordinary Google section. It is owned by our inline AI rules.
+    expected_google = [line for _, line in lines(ordinary) if line != "DOMAIN-SUFFIX,deepmind.com"]
+    actual_google = [line for _, line in lines((ROOT / "Google.list").read_text(encoding="utf-8-sig"))]
+    require(expected_google == actual_google, "Review changes to ordinary Google rules against the pinned baseline")
+    old_sections, old_groups, old_rules = parse_config(upstream[CONFIG])
+    for section in ("General", "Host", "Proxy"):
+        old = dict(old_sections[section])
+        new = dict(sections[section])
+        if section == "General":
+            del old["update-url"], new["update-url"]
+        require(new == old, f"[{section}] differs from baseline beyond the declared changes")
+    require(groups.keys() == old_groups.keys() | {"🇺🇸 美国手选"}, "Unexpected change in available groups")
+    for name in old_groups.keys() - {AI, "🇺🇸 美国节点", "🌐 其他节点"}:
+        require(groups[name] == old_groups[name], f"{name}: group changed from upstream baseline")
+
+    def comparable(rule):
+        value = rule.value.rsplit("/", 1)[-1] if rule.value.startswith((*SOURCE_URLS, RAW)) else rule.value
+        return rule.kind, value, rule.policy
+
+    module_lines = set((ROOT / "modules/WebRTC.sgmodule").read_text(encoding="utf-8").splitlines())
+    expected = [comparable(r) for r in old_rules
+                if f"{r.kind},{r.value},{r.policy}" not in module_lines
+                and (r.kind, r.value, r.policy) != ("DOMAIN", "dm.wo.com.cn", "REJECT")]
+    current = [comparable(r) for r in rules if not (r.policy == AI and r.kind in DOMAIN_TYPES)]
+    require(current == expected, "Rule order outside the Google AI and opt-in exceptions changed")
+    print(f"Baseline {revision[:10]}: six upstream lists, general settings, groups and rule order verified.")
+
+
+def check_public_drift(rules, live, public_commit, conflicts):
+    """Compare live external rule overlaps against the reviewed, fixed public revision."""
+    urls = [url for url in live if url.startswith(PUBLIC + "master/")]
+    def pinned(url):
+        return download(url.replace(PUBLIC + "master/", PUBLIC + public_commit + "/", 1))
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        snapshot = dict(zip(urls, pool.map(pinned, urls)))
+    if all(live[url] == snapshot[url] for url in urls):
+        print("External lists match the reviewed public snapshot.")
+        return
+    known = rule_audit.check_domain_order(expand(rules, live | snapshot), report=False)
+    new = sorted(conflicts - known)
+    for kind, name, later, target, _, covering, first, chosen in new[:12]:
+        print(f"New overlap: {kind},{name} ({later} -> {target}) covered by {covering} ({first} -> {chosen})")
+    require(not new, f"{len(new)} new cross-policy overlaps since {public_commit[:10]}")
+    print("Updated public lists introduced no new cross-policy domain overlaps.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh", action="store_true", help="download all external lists; repository lists stay local before publishing")
-    parser.add_argument("--published", action="store_true", help="also fetch published configs and repository lists and compare them with local files")
-    parser.add_argument("--baseline-ref", help="compare preserved settings, lists and routes with an upstream Git revision, e.g. lingjing/main")
+    parser.add_argument("--refresh", action="store_true", help="download the external lists again")
+    parser.add_argument("--published", action="store_true", help="check the public configs and versioned lists")
+    parser.add_argument("--baseline", "--baseline-ref", nargs="?", const=UPSTREAM, metavar="REF",
+                        help="compare to the pinned upstream commit, or supply an explicit revision")
+    parser.add_argument("--google-reference", action="store_true", help="also compare the live v2fly Google AI list")
+    parser.add_argument("--check-drift", action="store_true", help="check for new cross-policy overlap in external lists")
+    parser.add_argument("--show-overlaps", action="store_true", help="print both sources for proven covered domain rules")
     parser.add_argument("--config", type=Path, default=ROOT / CONFIG)
     parser.add_argument("--cache-dir", type=Path, default=ROOT / ".git" / "rule-audit")
     args = parser.parse_args()
-    require(args.config.read_bytes() == (ROOT / ALIAS).read_bytes(), "Canonical config and HB compatibility alias differ")
-    sections, groups, rules = parse_config(args.config.read_text(encoding="utf-8-sig"))
-    require(sections["General"].get("update-url") == OWN_URL + CONFIG,
-            "update-url must point to the maintained niansi1 repository")
+    build(check=True)
+    config = args.config.read_text(encoding="utf-8-sig")
+    require(config == (ROOT / ALIAS).read_text(encoding="utf-8-sig"), "Compatibility alias differs")
+    version, public_commit = release_versions(config)
+    version_url = RAW + f"refs/tags/{version}/"
+    sections, groups, rules = parse_config(config)
+    require(sections["General"].get("update-url") == OWN_URL + CONFIG, "Invalid subscription update URL")
+    own_lists = {r.value for r in rules if r.kind in REMOTE_TYPES and r.value.startswith(RAW)}
+    require(own_lists == {version_url + p.name for p in ROOT.glob("*.list")},
+            "Every repository list must use the active release tag")
     ai_group = groups[AI]
-    ai_default = ai_group[2].get("policy-select-name", ai_group[1][0])
-    require(ai_group[0] == "select" and ai_default in groups, "AI must default to a manual node group")
+    ai_default = ai_group[2].get("policy-select-name")
+    require(ai_group[0] == "select" and ai_default == "🇺🇸 美国手选", "Invalid default AI group")
     manual = groups[ai_default]
     require(manual[0] == "select" and manual[2].get("policy-regex-filter") and not manual[1],
-            "AI's default must select individual filtered nodes, without an automatic child group")
+            "AI must select an individual node by default")
     for name, expected in {GOOGLE: "🇯🇵 日本节点", MAIL: "PROXY", DNS_BLOCK: "REJECT",
                            DOMESTIC: "DIRECT", "🍏 苹果服务": "DIRECT", "🏦 汇丰香港": "DIRECT",
                            "🏦 香港银行": "DIRECT", "📈 券商服务": "🇭🇰 香港节点"}.items():
         _, members, options = groups[name]
-        require(options.get("policy-select-name", members[0]) == expected, f"{name}: upstream default changed")
-    for name in [ai_default, "🇺🇸 美国节点"]:
-        pattern = groups[name][2]["policy-regex-filter"]
-        require(re.search(pattern, "美国 01") and not re.search(pattern, "南美 智利 01"),
-                f"{name}: US filter must not capture South America via bare 美")
-    require(re.search(groups["🌐 其他节点"][2]["policy-regex-filter"], "南美 智利 01"),
-            "Other-node filter must retain South American nodes")
+        require(options.get("policy-select-name", members[0]) == expected, f"{name}: default changed")
+    rule_audit.check_settings(sections, groups)
+    if args.baseline:
+        check_baseline(args.baseline, sections, groups, rules)
     contents = load_lists(rules, args.refresh, args.cache_dir, args.published)
     if args.published:
-        for filename in [CONFIG, ALIAS]:
-            require(download(OWN_URL + filename) == normalized((ROOT / filename).read_bytes()),
-                    f"Published config differs from local file: {filename}")
-        print("Published canonical and compatibility configs match local files (normalized line endings).")
+        files = [(OWN_URL, CONFIG), (OWN_URL, ALIAS), (version_url, "modules/WebRTC.sgmodule")]
+        files += [(version_url, f"releases/{p.name}") for p in sorted((ROOT / "releases").glob("*.conf"))]
+        for base, name in files:
+            require(download(base + name) == normalized((ROOT / name).read_bytes()),
+                    f"Published file differs from local file: {name}")
+        print("Public subscriptions, versioned release and optional module verified.")
+    reference = None
+    if args.google_reference:
+        reference = download("https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/google-deepmind")
+        require("gemini.google.com" in reference, "Google AI reference returned an unexpected response")
+        rule_audit.check_upstream_google(rules, download(SOURCE_URLS[0] + "Google.list"))
+    rule_audit.check_google(rules, contents[version_url + "Google.list"], contents[version_url + "AI.list"], reference)
     expanded = expand(rules, contents)
     print(f"Structure: {len(groups)} policy groups and {len(expanded)} expanded rules checked.")
-    skipped = Counter(rule.kind for rule in expanded if rule.kind in OTHER_TYPES)
-    print("Limit: domain/final matching only; skipped " + ", ".join(f"{kind} ({count})" for kind, count in sorted(skipped.items())) + ".")
+    rule_audit.check_domestic(sections, groups, expanded)
+    conflicts = rule_audit.check_domain_order(expanded, args.show_overlaps)
+    if args.check_drift:
+        check_public_drift(rules, contents, public_commit, conflicts)
     check_routes(expanded)
-    if args.baseline_ref:
-        revision = subprocess.check_output(
-            ["git", "rev-parse", "--verify", "--end-of-options", args.baseline_ref + "^{commit}"], cwd=ROOT, text=True).strip()
-        baseline_text = subprocess.check_output(["git", "show", f"{revision}:{CONFIG}"], cwd=ROOT).decode("utf-8-sig")
-        old_sections, old_groups, old_rules = parse_config(baseline_text)
-        for section in old_sections.keys() - {"Rule", "Proxy Group"}:
-            old = {key: value for key, value in old_sections[section].items() if key != "update-url"}
-            new = {key: value for key, value in sections[section].items() if key != "update-url"}
-            require(old == new, f"[{section}] changed beyond the update URL")
-        for name in old_groups.keys() - {AI, "🇺🇸 美国节点", "🌐 其他节点"}:
-            require(groups[name] == old_groups[name], f"{name}: group changed from upstream baseline")
-        names = subprocess.check_output(["git", "ls-tree", "--name-only", revision], cwd=ROOT, text=True).splitlines()
-        for name in (name for name in names if name.endswith(".list")):
-            original = subprocess.check_output(["git", "show", f"{revision}:{name}"], cwd=ROOT)
-            require(normalized((ROOT / name).read_bytes()) == normalized(original), f"Upstream rule copy changed: {name}")
-        preserved = [(rule.kind, rule.value, rule.policy) for rule in rules
-                     if not (rule.policy == AI and rule.kind in DOMAIN_TYPES)]
-        original = [(rule.kind, own_url(rule.value), rule.policy) for rule in old_rules]
-        require(preserved == original, "Existing rule order or policies changed from upstream")
-        old_contents = {rule.value: contents[own_url(rule.value)] for rule in old_rules if rule.kind in REMOTE_TYPES}
-        old_expanded = expand(old_rules, old_contents)
-        for domain, _ in PRESERVED_CASES:
-            require(match(domain, expanded).policy == match(domain, old_expanded).policy,
-                    f"Ordinary route changed from baseline: {domain}")
-        print(f"Baseline {args.baseline_ref}: original settings, rule order, copied lists, other groups and {len(PRESERVED_CASES)} service routes preserved.")
-    print("PASS: static checks only; verify selected nodes and actual connections in Shadowrocket on iOS.")
+    print("PASS: static rules and selected IP/port exceptions. Actual iOS connections require device logs.")
 
 
 if __name__ == "__main__":

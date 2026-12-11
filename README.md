@@ -1,83 +1,72 @@
 # Shadowrocket Rules
 
-基于 [LingJingMaster/Shadowrocket-Rules](https://github.com/LingJingMaster/Shadowrocket-Rules) 的个人配置。当前基础版本为 [`f6b1652`](https://github.com/LingJingMaster/Shadowrocket-Rules/commit/f6b1652201f2208a63a64eca932e5034b7a4acfc)，核对日期：2026-10-02。
-
-保留该上游的默认网络策略，主要调整 Google AI 分流和 AI 节点选择。配置及八个配套 `.list` 文件均由本仓库提供。
+个人 Shadowrocket 分流配置。当前版本 `v2026.12.11`，Google AI 默认走美国手选节点，普通 Google 默认走日本，国内服务默认直连。[上游基线](https://github.com/LingJingMaster/Shadowrocket-Rules/commit/099ff98126040059a8ea830248a76751eeaafe0c) · [版本记录](CHANGELOG.md)
 
 ## 手机订阅
 
-[下载当前配置](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/main/Shadowrocket.conf)
+1. 在 Shadowrocket「配置」页点 `+`，粘贴下面的地址下载并选中启用。
+2. 首页添加自己的机场节点订阅，将「全局路由」设为「配置」。
+3. 在 `🤖 AI 服务` 中选择 `🇺🇸 美国手选`，再选一个具体节点。节点名称支持 `US`、`USA`、`美国`、`美东`、`美西`、美国主要城市名或国旗。App 可能会记住旧的组选择。
+4. 已订阅的手机在「配置」页更新远程配置，再刷新规则集。原 `HB-Shadowrocket.conf` 地址也可以直接更新。
 
 ```text
 https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/main/Shadowrocket.conf
 ```
 
-1. 打开 Shadowrocket →「配置」→ `+`，粘贴上面的地址下载并选中启用。
-2. 在首页添加自己的机场节点订阅，将「全局路由」设为「配置」。这份规则配置不包含节点。
-3. 将 `🤖 AI 服务` 选为 `🇺🇸 美国手选`，再进入美国手选组，选择一个可用美国节点。旧配置可能保留之前的选择，请手动确认。
-4. `🔍 谷歌服务` 保留上游设置，默认选择 `🇯🇵 日本节点`。
-5. 后续在「配置」页更新远程配置并刷新规则集；主配置及八个配套规则由本仓库提供，其他公共规则仍从 blackmatrix7 获取。
+手选可避免自动测速切换节点。机场仍可能调整该节点的出口 IP。[日常订阅](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/main/Shadowrocket.conf) · [兼容订阅](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/main/HB-Shadowrocket.conf)
 
-先前提供的 [HB-Shadowrocket.conf 地址](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/main/HB-Shadowrocket.conf) 仍可使用，内容与 `Shadowrocket.conf` 完全一致，内部 `update-url` 统一指向新主配置。
+## 默认分流
 
-如果美国手选组为空，检查节点名称是否含 `美国`、`US`、`USA`、`🇺🇸` 等标识，或在 AI 服务中选择 `PROXY` 并在首页指定一个可用节点。手选避免测速策略自动换节点，机场节点本身仍不保证固定出口 IP。
-
-## 分流结果
-
-| 服务 | 默认策略 |
+| 服务 | 策略 |
 |---|---|
-| Gemini 网页、手机端、Gemini API、AI Studio | 🤖 AI 服务 → 🇺🇸 美国手选 |
-| NotebookLM、Code Assist、Android Studio AI、Antigravity | 🤖 AI 服务 → 🇺🇸 美国手选 |
-| Labs、Flow、Jules、Opal、Stitch、DeepMind | 🤖 AI 服务 → 🇺🇸 美国手选 |
-| Vertex AI 全球及各区域 API | 🤖 AI 服务 → 🇺🇸 美国手选 |
-| 其他 AI，包括上游列出的 ChatGPT、Claude、Apple Intelligence 等 | 🤖 AI 服务 → 🇺🇸 美国手选 |
-| Google 搜索、Gmail 网页、Drive、地图、Google Voice | 🔍 谷歌服务 → 🇯🇵 日本节点 |
-| Google 登录、共享 API 与普通静态资源 | 🔍 谷歌服务 → 🇯🇵 日本节点 |
-| Gmail 等邮件协议端点（IMAP / POP3 / SMTP） | 📧 邮件服务 → PROXY，沿用上游 |
-| YouTube 及两个前置翻译 API | 📹 油管视频 → 🚀 节点选择；Google 重叠域名见下文 |
-| 汇丰香港及其他香港银行 | 各银行策略组 → DIRECT，沿用上游 |
-| 券商服务 | 📈 券商服务 → 🇭🇰 香港节点，沿用上游 |
-| 国内服务、豆包、DeepSeek、微信 HTTPDNS 例外 | 🔒 国内服务 → DIRECT，沿用上游 |
-| 其他已收录的 HTTPDNS | 🧱 DNS 防泄露 → REJECT，沿用上游 |
-| Apple 普通服务 / Apple Push | 🍏 苹果服务 → DIRECT / 🍎 苹果推送 → 🚀 节点选择 |
+| Gemini、AI Studio、NotebookLM、Firebase AI、Vertex AI、Gemini Code Assist 及沙箱 | 🤖 AI 服务 → 🇺🇸 美国手选 |
+| Workspace 侧栏的 Gemini 专用接口、Antigravity、Gemma、Flow、Jules、Opal、Stitch、DeepMind | 🤖 AI 服务 → 🇺🇸 美国手选 |
+| ChatGPT、Claude、Grok、Copilot、OpenRouter、Perplexity、Azure OpenAI 资源域 | 🤖 AI 服务 → 🇺🇸 美国手选 |
+| Groq API、Mistral、Hugging Face、Character.AI、Poe、You.com、Together API、Replicate | 🤖 AI 服务 → 🇺🇸 美国手选 |
+| Cursor、Codeium、Windsurf、Stability、Runway、Midjourney、Suno | 🤖 AI 服务 → 🇺🇸 美国手选 |
+| Google 搜索、登录、Gmail 网页、Drive、Google Voice、共享 API 与普通 CDN | 🔍 谷歌服务 → 🇯🇵 日本节点 |
+| Gmail 等邮件协议端点 | 📧 邮件服务 → PROXY |
+| App Store 图片、CloudKit 通用入口、Private Relay 的 `mask.icloud.com`、`mask-h2.icloud.com` | 🍏 苹果服务 → DIRECT |
+| Siri 及指定的 Apple Intelligence 接口 | 🤖 AI 服务 → 🇺🇸 美国手选 |
+| 微信、QQ 图片、腾讯指定 HTTPDNS IP、豆包、DeepSeek、`xet.tech` | 🔒 国内服务 → DIRECT |
+| 其他命中 BlockHttpDNS 的请求 | 🧱 DNS 防泄露 → REJECT |
+| 汇丰香港及其他香港银行 / 券商 | 银行默认 DIRECT，券商默认 🇭🇰 香港节点 |
 
-## 相对上游的修改
+Grok 主站和 API 使用 AI 出口，指定附件主机 `agent-stores.s3.us-east-1.amazonaws.com` 直连。普通 Bing 搜索、通用客服、语音和统计 SDK 依据自身域名匹配后续规则。同主机内的搜索、登录或共享服务可能服务于多个功能。可在手机的连接日志中查看实际命中项。
 
-- **Google AI 优先匹配**：主配置中前置 48 条 Google AI 规则，再匹配上游 `Google.list`。补齐 Gemini 手机端、NotebookLM 后端、Code Assist 等接口，避免被宽泛 Google 规则抢先匹配。
-- **准确限定 AI 域名**：使用明确域名、域名后缀，以及 `*-aiplatform.googleapis.com` 的区域通配符。登录、共享 CDN、Google Voice 继续按上游普通 Google 规则处理。
-- **AI 默认手选节点**：增加美国手选组，避免外层 `select` 嵌套默认 `url-test` 仍会自动换节点；美国自动测速组仍可主动选择。
-- **美国节点筛选**：移除美国自动组和其他节点排除式中单独的 `美` 字，减少误选。
-- **订阅归属本仓库**：主配置自更新地址和配套规则地址统一使用 `niansi1/Shadowrocket-Rules`，八个 `.list` 文件内容保持上游快照。
+沿用上游的 Google / YouTube 顺序。`googlevideo.com` 和 `youtubei.googleapis.com` 等重叠域名先命中谷歌组，两个翻译 API 例外走油管组。
 
-上游的代理 DoH、IPv6 关闭、微信 HTTPDNS 例外、邮件分流、Apple 完整域名集、汇丰默认直连、T-Mobile IP 规则，以及 Google 重写 / MITM 段均保留。Google AI 分流本身不需要 HTTPS 解密。
+## 国内通话与 HTTPS 重定向
 
-## 已知边界
+默认订阅按原分流处理 UDP 通话，并优先放行微信、QQ 和 `119.29.29.98/31` 的国内例外。`dm.wo.com.cn` 按国内域名规则处理。
 
-- 同一域名下的普通页面与 AI 功能无法仅按域名拆分，例如仍使用 `www.google.com` 的搜索内 AI 功能；共用登录与资源也继续走普通 Google 出口。
-- 保留上游 Google / YouTube 顺序。`googlevideo.com`、`youtubei.googleapis.com` 等与 Google 规则重叠的域名仍先命中谷歌组；两个显式翻译 API 例外仍走油管组。
-- 邮件协议端点先于 Google 规则匹配，Gmail 网页与 Gmail 邮件客户端可能使用不同出口，这是上游原有行为。
-- 银行、券商若手动选择自动测速组，仍可能自动换节点。配置不能保证机场节点可解锁 AI 服务，也不能改变 Google 账号地区限制。
-- 本仓库配套规则是所标注上游版本的快照，后续上游修改需要同步到本仓库。blackmatrix7 的外部规则仍会独立更新；Google AI 新增域名需补充主配置。
+如需开启上游的 WebRTC 端口限制，可在「配置 → 模块 → +」添加并启用下面的模块。它先把 GeoIP 判断为中国大陆的目标交给国内组，再把其他目标的 UDP 3478、5349 和 19302–19309 交给 `🛡️ WebRTC 防泄露`，该组默认拒绝。模块可能影响使用境外中继的通话，可在同一页面关闭。[可选 WebRTC 模块](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.11/modules/WebRTC.sgmodule)
 
-## 检查
+`g.cn`、`www.g.cn`、`google.cn` 和 `www.google.cn` 有指向 Google 的 302 重定向。HTTPS 重写仅在手机已为该配置开启 HTTPS 解密并信任其证书时生效。Google AI 分流按域名匹配，可独立使用。
+
+## 固定版本与回退
+
+日常订阅随 `main` 更新，其八个仓库规则集绑定到同一版标签。blackmatrix7 公共规则在日常版跟随上游。下方固定版的自更新地址、本仓库规则和外部规则都指向对应标签或提交。
+
+| 版本 | 手机配置 |
+|---|---|
+| v2026.12.11 | [固定当前版本](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.11/releases/v2026.12.11.conf) |
+| v2026.10.02 | [回到上一版本](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.11/releases/v2026.10.02.conf) |
+
+如需回退，把上一版本地址粘贴到「配置 → +」并启用。以后要继续跟随新版本，再选回日常订阅。
+
+## 维护和校验
+
+GitHub Actions 在推送到 `main`、提交 PR 以及每周一运行检查。基线比较使用固定的 LingJingMaster 提交，普通克隆可以直接运行。Python 3.10 及以上即可。[校验记录](https://github.com/niansi1/Shadowrocket-Rules/actions/workflows/verify.yml)
 
 ```bash
-python scripts/verify_config.py --refresh
+python scripts/build_config.py --check
+python scripts/verify_config.py --baseline --refresh --check-drift --google-reference
 ```
 
-发布后可增加 `--published` 检查本仓库公开订阅和规则是否与本地文件一致。维护时可使用 `--baseline-ref lingjing/main` 对比原上游的普通 Google 与其他保留策略。
+- 主配置维护 Google AI 的具体规则。`Google.list` 维护普通 Google（含 Google Voice），`AI.list` 维护其他 AI 平台。Apple、ApplePush、Mail、HSBC、香港银行、券商六个规则文件来自固定上游提交。Apple 的补充域名集另由 blackmatrix7 的 `Apple_Domain.list` 提供。
+- 校验会展开外部规则，检查节点筛选、策略默认值、重写与 MITM 主机、域名首条命中以及腾讯 IP 和可选 WebRTC 例外。规则冲突报告使用域名、后缀、关键词和通配符能确定的覆盖关系。与已审阅的 blackmatrix7 快照比较，新出现的跨策略覆盖会令检查失败。`--show-overlaps` 可查看冲突双方。
+- 更新规则时在主配置头部设置新版本，运行 `python scripts/build_config.py` 生成兼容入口、列表计数和固定版文件。发布时将提交与同名标签一起推送，如 `git push --atomic origin main v2026.12.11`。发布后可运行 `python scripts/verify_config.py --published` 核对手机实际下载的文件。
+- 规则测试是静态检查。设备使用的节点、GeoIP 结果、通话和证书状态，以手机上的连接日志为准。
 
-检查脚本验证规则格式、策略引用、规则集下载及代表性域名的首条匹配结果，不模拟 iOS 的实际 DNS、IP、协议、URL 或 User-Agent 匹配。最终节点连通性请在手机中检查。
-
-## 文件与来源
-
-- `Shadowrocket.conf`：当前主配置。
-- `HB-Shadowrocket.conf`：与主配置内容相同的兼容订阅入口。
-- `AI.list`、`Google.list`、`Mail.list`、`Apple.list`、`ApplePush.list`、`HSBC_HK.list`、`HK_Banks_Direct.list`、`HK_Broker.list`：来自上述上游版本。（共八个服务规则文件。）
-- 规则来源：[LingJingMaster](https://github.com/LingJingMaster/Shadowrocket-Rules)、[blackmatrix7](https://github.com/blackmatrix7/ios_rule_script)。
-- Google AI 域名参考：[v2fly google-deepmind](https://github.com/v2fly/domain-list-community/blob/master/data/google-deepmind)、[MetaCubeX google-gemini](https://github.com/MetaCubeX/meta-rules-dat/blob/meta/geo/geosite/google-gemini.list)。
-- API 端点参考：[Google Code Assist](https://docs.cloud.google.com/gemini/docs/codeassist/set-up-gemini)、[Vertex AI 位置文档](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/locations)。
-
-## License
-
-MIT，保留上游许可证。
+Google AI 域名参考 [v2fly](https://github.com/v2fly/domain-list-community/blob/master/data/google-deepmind)、[Firebase AI](https://firebase.google.com/docs/reference/ai-logic/rest) 和 [Vertex AI](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/locations)。项目采用 [MIT 许可证](LICENSE)。

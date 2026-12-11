@@ -1,0 +1,14 @@
+# 版本记录
+
+## v2026.12.11
+
+- Google AI 增加 Firebase AI、Code Assist 的两个沙箱、Workspace 侧栏的专用接口以及 Gemma。普通 Google 和 Google Voice 默认走日本。
+- 增加 Azure OpenAI、GitHub Copilot 代理、Groq、Mistral、Hugging Face、Cursor、Codeium、Windsurf、Together、Replicate 等 AI 站点和 API。
+- App Store 图片、CloudKit 和 Private Relay 的五个通用域回到苹果组。缩小通用语音、统计、客服、验证服务及 Claude/OpenAI 关键词的匹配范围。Grok 主站继续走 AI，指定附件域直连。
+- 修复美国节点筛选，美东、美西和美国城市名可选，AUS、RUS、BUSAN 按各自地区处理。修复 `g.cn` 和 `google.cn` 四个主机的 302 重写边界及 HTTPS 解密名单。
+- 同步微信、QQ 的真实 IP 与 HTTPDNS 例外，恢复腾讯两个 IP 的国内直连。WebRTC 端口拦截按需启用，日常订阅保留国内通话和联通域名的原有策略。
+- 提供推送和每周校验、固定版本、手机回退入口。Apple 与 Google 列表计数及兼容配置由脚本生成。[配置与回退说明](README.md#固定版本与回退)
+
+## v2026.10.02
+
+- 以 LingJingMaster `f6b1652` 为基础，将 Google AI 分到 AI 服务，并提供美国手选组。2026 年 12 月整理的回退文件使用此提交的原始策略和当时的公共规则快照。[原提交](https://github.com/niansi1/Shadowrocket-Rules/commit/58cb0e295ad82bc7c83e9ae53ec4270069214b13)

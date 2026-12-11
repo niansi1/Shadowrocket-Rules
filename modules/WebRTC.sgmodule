@@ -1,0 +1,10 @@
+#!name=境外 WebRTC 端口拦截
+#!desc=按需启用。中国大陆目标走国内服务，其他目标的指定 UDP 端口走 WebRTC 策略组。
+
+[Rule]
+AND,((PROTOCOL,UDP),(DST-PORT,3478),(GEOIP,CN)),🔒 国内服务
+AND,((PROTOCOL,UDP),(DST-PORT,5349),(GEOIP,CN)),🔒 国内服务
+AND,((PROTOCOL,UDP),(DST-PORT,19302-19309),(GEOIP,CN)),🔒 国内服务
+AND,((PROTOCOL,UDP),(DST-PORT,3478)),🛡️ WebRTC 防泄露
+AND,((PROTOCOL,UDP),(DST-PORT,5349)),🛡️ WebRTC 防泄露
+AND,((PROTOCOL,UDP),(DST-PORT,19302-19309)),🛡️ WebRTC 防泄露
