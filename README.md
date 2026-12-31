@@ -1,6 +1,6 @@
 # Shadowrocket Rules
 
-个人 Shadowrocket 分流配置。当前版本 `v2026.12.11.2`，Google 产品统一走「🔍 谷歌服务」，默认日本。Claude、OpenAI 等在线 AI 服务默认走美国手选节点，国内服务默认直连。[上游基线](https://github.com/LingJingMaster/Shadowrocket-Rules/commit/099ff98126040059a8ea830248a76751eeaafe0c) · [版本记录](CHANGELOG.md)
+个人 Shadowrocket 分流配置。当前版本 `v2026.12.31.1`，Google 产品统一走「🔍 谷歌服务」，默认日本。Claude、OpenAI 等在线 AI 服务默认走美国手选节点，国内服务默认直连。[上游基线](https://github.com/LingJingMaster/Shadowrocket-Rules/commit/099ff98126040059a8ea830248a76751eeaafe0c) · [版本记录](CHANGELOG.md)
 
 ## 手机订阅
 
@@ -9,6 +9,7 @@
 3. 在 `🤖 AI 服务` 中选择 `🇺🇸 美国手选`，再选一个具体节点。节点名称支持 `US`、`USA`、`美国`、`美东`、`美西`、美国主要城市名或国旗。App 可能会记住旧的组选择。
 4. 在 `🔍 谷歌服务` 里选择 Google 的出口。Gemini、搜索、YouTube 和 Gmail 共用这个选择。
 5. 已订阅的手机在「配置」页更新远程配置，再刷新规则集。原 `HB-Shadowrocket.conf` 地址也可以直接更新。
+6. 如有名为 `hy2-us`、`vless-reality-us` 的本地节点，可在「🚀 节点选择」「🔍 谷歌服务」「Ⓜ️ 微软服务」「🌍 非中国」「🐟 漏网之鱼」中选择 `🇺🇸 wg-us 双线`，hy2 连接失败时自动回退 vless，恢复后自动切回。
 
 ```text
 https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/main/Shadowrocket.conf
@@ -42,7 +43,7 @@ Grok 主站和 API 使用 AI 出口，指定附件主机 `agent-stores.s3.us-eas
 
 使用 iCloud+ 专用代理时，`mask.icloud.com` 和 `mask-h2.icloud.com` 默认走苹果组直连。Apple 公布的服务地区中未列中国大陆，能否使用取决于所在地区和网络。[Apple 地区列表](https://www.apple.com/ios/feature-availability/#icloud-private-relay)
 
-如需开启上游的 WebRTC 端口限制，可在「配置 → 模块 → +」添加并启用下面的模块。它先把 GeoIP 判断为中国大陆的目标交给国内组，再把其他目标的 UDP 3478、5349 和 19302–19309 交给 `🛡️ WebRTC 防泄露`，该组默认拒绝。模块可能影响使用境外中继的通话，可在同一页面关闭。[可选 WebRTC 模块](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.11.2/modules/WebRTC.sgmodule)
+如需开启上游的 WebRTC 端口限制，可在「配置 → 模块 → +」添加并启用下面的模块。它先把 GeoIP 判断为中国大陆的目标交给国内组，再把其他目标的 UDP 3478、5349 和 19302–19309 交给 `🛡️ WebRTC 防泄露`，该组默认拒绝。模块可能影响使用境外中继的通话，可在同一页面关闭。[可选 WebRTC 模块](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.31.1/modules/WebRTC.sgmodule)
 
 `g.cn`、`www.g.cn`、`google.cn` 和 `www.google.cn` 有指向 Google 的 302 重定向。HTTPS 重写仅在手机已为该配置开启 HTTPS 解密并信任其证书时生效。Google AI 分流按域名匹配，可独立使用。
 
@@ -52,8 +53,9 @@ Grok 主站和 API 使用 AI 出口，指定附件主机 `agent-stores.s3.us-eas
 
 | 版本 | 手机配置 |
 |---|---|
-| v2026.12.11.2 | [固定当前版本](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.11.2/releases/v2026.12.11.2.conf) |
-| v2026.12.11.1 | [回到上一版本](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.11.1/releases/v2026.12.11.1.conf) |
+| v2026.12.31.1 | [固定当前版本](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.31.1/releases/v2026.12.31.1.conf) |
+| v2026.12.11.2 | [回到上一版本](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.11.2/releases/v2026.12.11.2.conf) |
+| v2026.12.11.1 | [固定版本](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.11.1/releases/v2026.12.11.1.conf) |
 | v2026.12.11 | [固定版本](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.11/releases/v2026.12.11.conf) |
 | v2026.10.02 | [固定 10 月版本](https://raw.githubusercontent.com/niansi1/Shadowrocket-Rules/refs/tags/v2026.12.11/releases/v2026.10.02.conf) |
 

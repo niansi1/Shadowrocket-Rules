@@ -1,5 +1,10 @@
 # 版本记录
 
+## v2026.12.31.1
+
+- 新增「🇺🇸 wg-us 双线」fallback 策略组：本地节点 `hy2-us` 优先，连接失败自动回退 `vless-reality-us`，hy2 恢复后自动切回；「🚀 节点选择」「🔍 谷歌服务」「Ⓜ️ 微软服务」「🌍 非中国」「🐟 漏网之鱼」均可选择该组。
+- Sharkode 域名与武汉私有中转 IP 直连，避免被代理带走或 UDP 被拒。
+
 ## v2026.12.11.2
 
 - Gemini、AI Studio、NotebookLM 和其他 Google AI 接口与搜索、Gmail、翻译和 YouTube 统一由「🔍 谷歌服务」选择出口，默认日本。Gmail 的 IMAP、POP3、SMTP 也走该组。

@@ -35,6 +35,8 @@ SOURCE_URLS = ("https://raw.githubusercontent.com/LingJingMaster/Shadowrocket-Ru
 AI, GOOGLE = "🤖 AI 服务", "🔍 谷歌服务"
 DOMESTIC, MAIL, DNS_BLOCK = "🔒 国内服务", "📧 邮件服务", "🧱 DNS 防泄露"
 BUILTINS = {"DIRECT", "PROXY", "REJECT"}
+# Device-local nodes referenced by the wg-us fallback group; not shipped in the config.
+LOCAL_POLICIES = {"hy2-us", "vless-reality-us"}
 DOMAIN_TYPES = {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-WILDCARD"}
 OTHER_TYPES = {"IP-CIDR", "IP-CIDR6", "IP-ASN", "GEOIP", "USER-AGENT", "URL-REGEX", "AND"}
 REMOTE_TYPES = {"RULE-SET", "DOMAIN-SET"}
@@ -155,7 +157,7 @@ def parse_config(text):
             if not options.get("policy-regex-filter"):
                 require(int(options["select"]) < len(members), f"{name}: default index out of range")
         groups[name] = (parts[0], members, options)
-    policies = BUILTINS | groups.keys() | sections["Proxy"].keys()
+    policies = BUILTINS | LOCAL_POLICIES | groups.keys() | sections["Proxy"].keys()
     for name, (_, members, _) in groups.items():
         for member in members:
             require(member in policies, f"{name}: undefined policy {member}")
