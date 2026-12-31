@@ -2,11 +2,10 @@
 # AUTHOR: LingJingMaster
 # DESC: iCloud, Outlook, Yahoo and Yandex mail transport. Gmail follows Google.list.
 # DOMAIN: 11
-# DOMAIN-SUFFIX: 2
-# TOTAL: 13
+# DOMAIN-SUFFIX: 1
+# TOTAL: 12
 
-# Apple iCloud Mail
-DOMAIN-SUFFIX,mail.icloud.com.cn
+# Apple iCloud Mail（icloud.com.cn 国内邮箱走 Apple.list 的苹果组直连，不在此列）
 DOMAIN-SUFFIX,mail.me.com
 
 # Microsoft Outlook / Microsoft 365
