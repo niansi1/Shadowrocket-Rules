@@ -1,5 +1,9 @@
 # 版本记录
 
+## v2027.01.02
+
+- 补齐全天日志实测落入漏网之鱼的国内域名直连：得物（`dewu.com`、`dewucdn.com`）、抖音电商图片（`ecombdimg.com`）、网易 CDN（`ndcpp.com`）。Steam 静态 CDN 按用户意愿保持代理。
+
 ## v2026.12.31.2
 
 - iCloud 国内版邮箱 `mail.icloud.com.cn` 不再走邮件服务绕代理，改由 Apple.list 的苹果组直连，修复 IMAP 经美国节点频繁重连。
